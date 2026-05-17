@@ -8,6 +8,7 @@ package org.example;
 
 public class CustomHashMap<Key, Value> {
     private static final int DEFAULT_CAPACITY =16;   // базовая у настоящей хэшмапы
+    private static final float LOAD_FACTOR = 0.75f; // как у наст. хм.
     private int size=0;  // текущий размер, у настоящей х2 при заполнении 75%
     private Node<Key,Value> [] buckets;    //массив нодохранилище
 
@@ -44,6 +45,38 @@ public class CustomHashMap<Key, Value> {
         return index;
     }
 
+    //новый индекс для ресайза
+    private int getIndexForResize(Key key, int length) {
+        int hash;
+        if (key == null) {
+            hash = 0;
+        } else {
+            hash = key.hashCode();
+        }
+        int index = hash % length;
+        if (index < 0) {
+            index = -index;
+        }
+        return index;
+    }
+
+    private void resize() {
+        int newCapacity = buckets.length * 2;
+        Node<Key, Value>[] newBuckets = (Node<Key, Value>[]) new Node[newCapacity];  //новый массив бакетов
+
+        for (int i = 0; i < buckets.length; i++) {
+            Node<Key, Value> current = buckets[i];
+            while (current != null) {
+                Node<Key, Value> nextNode = current.next;         // сохраняем ссылку на след нод
+                int newIndex = getIndexForResize(current.key, newCapacity);  //новый индекс
+                current.next = newBuckets[newIndex];    //прилепляем текущему узлу ссылку на следующий в корзине. если она пуста, будет налл. если нет, то на то, что было 1ым
+                newBuckets[newIndex] = current;     // делаем текущий узел первым
+                current = nextNode;                 //берем след узел из старой корзины(если он был)
+            }
+        }
+        buckets = newBuckets;
+    }
+
     //в настоящем хэшмап можно ключ нал, поэтому:
     private boolean keysEqual(Key key1, Key key2) {
         if (key1 == null) {
@@ -72,6 +105,10 @@ public class CustomHashMap<Key, Value> {
         newNode.next = firstNode;  //ссылка на предыдущий первый
         buckets[index] = newNode; //записали наш новый узел
         size++;
+
+        if (size > buckets.length * LOAD_FACTOR) {  //если дошло до лимита, ресайз
+            resize();
+        }
     }
 
     public Value get(Key key) {
@@ -109,6 +146,8 @@ public class CustomHashMap<Key, Value> {
 
     // на удивление простенький))))
     public int size() { return size; }
+
+
 }
 
 
